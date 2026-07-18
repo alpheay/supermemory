@@ -21,8 +21,7 @@ import {
 const BACKEND =
 	process.env.NEXT_PUBLIC_BACKEND_URL ?? "https://api.supermemory.ai"
 
-// Slack-first Company Brain entry. No forms: sign up → org auto-created →
-// straight into the Slack install. Anything we need to ask, the bot asks in Slack.
+// No forms: sign up → org auto-created → Slack install. The bot asks the rest.
 export default function BrainEntryPage() {
 	const router = useRouter()
 	const { user, org, organizations, setActiveOrg, refetchOrganizations } =
@@ -51,8 +50,7 @@ export default function BrainEntryPage() {
 			return
 		}
 
-		// Work email → real domain now; personal email → shell org, the bot
-		// resolves company identity from the Slack workspace after install.
+		// Personal email → shell org; the Slack workspace resolves identity later.
 		const domain =
 			detectModeFromEmail(email) === "team"
 				? workspaceDomainFromEmail(email)
@@ -114,7 +112,6 @@ export default function BrainEntryPage() {
 						onClick={() => {
 							setError(null)
 							startedRef.current = false
-							// Re-arm the effect.
 							run().catch((e) =>
 								setError(
 									e instanceof Error ? e.message : "Something went wrong.",

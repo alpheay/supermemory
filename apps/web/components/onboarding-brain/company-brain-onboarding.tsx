@@ -76,8 +76,7 @@ export function CompanyBrainOnboarding({
 	const queryClient = useQueryClient()
 	const { status: researchStatus } = useResearchStatus(phase === "research")
 	const researchDone = researchStatus === "done"
-	// One-shot retry: on a terminal error, re-kick research once. UI reads "retrying"
-	// until it either recovers or errors a second time (then "exhausted").
+	// One-shot retry: re-kick research once on a terminal error.
 	const retryStage = useRef<"idle" | "started" | "rerunning" | "exhausted">(
 		"idle",
 	)
@@ -126,9 +125,8 @@ export function CompanyBrainOnboarding({
 		return () => window.clearTimeout(timer)
 	}, [phase, serverSchedulesResearch, clean, queryClient])
 
-	// Advance the retry machine off the polled status. The raw "error" lingers for
-	// one render after we re-kick (before the refetch flips it to queued), so we only
-	// arm the second-error branch once the re-run is actually observed running.
+	// "error" lingers a render after re-kicking, so only arm the second-error
+	// branch once the re-run is observed running.
 	useEffect(() => {
 		if (phase !== "research" || !clean) return
 		const stage = retryStage.current

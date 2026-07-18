@@ -138,8 +138,7 @@ export function AppExperience() {
 	const isCompanyBrain = useHasCompanyBrain()
 	const backendUrl = getBackendUrl()
 
-	// Slack OAuth redirects back here with ?slack=connected. CB orgs get the
-	// "Open Slack" handoff takeover; everyone else keeps the toast.
+	// ?slack=connected: CB orgs get the handoff takeover, everyone else a toast.
 	const [slackHandoff, setSlackHandoff] = useState<{
 		team: string | null
 	} | null>(null)
