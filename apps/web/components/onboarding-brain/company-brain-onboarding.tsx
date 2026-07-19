@@ -134,18 +134,25 @@ export function CompanyBrainOnboarding({
 			retryStage.current = "started"
 			setRetryUi("retrying")
 			void (async () => {
-				try {
-					await fetch(`${BACKEND}/brain/research/start`, {
-						method: "POST",
-						credentials: "include",
-						headers: {
-							"content-type": "application/json",
-							"X-App-Source": "nova",
-						},
-						body: JSON.stringify({ domain: clean }),
-					})
-					queryClient.invalidateQueries({ queryKey: ["brain-research-status"] })
-				} catch {}
+				// A failed restart never reaches queued/running, and polling is off on
+				// error — without this the UI would say "retrying" forever.
+				const ok = await fetch(`${BACKEND}/brain/research/start`, {
+					method: "POST",
+					credentials: "include",
+					headers: {
+						"content-type": "application/json",
+						"X-App-Source": "nova",
+					},
+					body: JSON.stringify({ domain: clean }),
+				})
+					.then((res) => res.ok)
+					.catch(() => false)
+				if (!ok) {
+					retryStage.current = "exhausted"
+					setRetryUi("exhausted")
+					return
+				}
+				queryClient.invalidateQueries({ queryKey: ["brain-research-status"] })
 			})()
 		} else if (
 			(researchStatus === "queued" || researchStatus === "running") &&

@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
 import { authClient } from "@lib/auth"
 import { useAuth } from "@lib/auth-context"
+import { SHARED_TEAM_BRAIN_TAG } from "@lib/constants"
 import { cn } from "@lib/utils"
 import { analytics } from "@/lib/analytics"
 import { dmSansClassName } from "@/lib/fonts"
 import {
-	containerTagFromWorkspace,
 	detectModeFromEmail,
 	generateOrgSlug,
 	workspaceDomainFromEmail,
@@ -27,6 +27,7 @@ export default function BrainEntryPage() {
 	const { user, org, organizations, setActiveOrg, refetchOrganizations } =
 		useAuth()
 	const [error, setError] = useState<string | null>(null)
+	const [attempt, setAttempt] = useState(0)
 	const startedRef = useRef(false)
 
 	const run = useCallback(async () => {
@@ -65,7 +66,8 @@ export default function BrainEntryPage() {
 			brainMode: "team",
 			brainWorkspaceName: name,
 			brainWorkspaceDomain: domain,
-			brainContainerTag: containerTagFromWorkspace(name, "team"),
+			// Always the shared Team Brain; the CB UI never selects a slug space.
+			brainContainerTag: SHARED_TEAM_BRAIN_TAG,
 		}
 		const result = await authClient.organization.create({
 			name,
@@ -85,14 +87,17 @@ export default function BrainEntryPage() {
 		window.location.href = `${BACKEND}/brain/slack/oauth/install`
 	}, [user, org, organizations, setActiveOrg, refetchOrganizations, router])
 
+	// Sole caller of run(): the guard is only released on failure, so a dep change
+	// mid-flight can't kick off a second org creation.
 	useEffect(() => {
 		if (!user || organizations === null || startedRef.current) return
 		startedRef.current = true
 		run().catch((e) => {
+			startedRef.current = false
 			console.error("Brain entry failed:", e)
 			setError(e instanceof Error ? e.message : "Something went wrong.")
 		})
-	}, [user, organizations, run])
+	}, [user, organizations, run, attempt])
 
 	return (
 		<div
@@ -111,12 +116,7 @@ export default function BrainEntryPage() {
 						type="button"
 						onClick={() => {
 							setError(null)
-							startedRef.current = false
-							run().catch((e) =>
-								setError(
-									e instanceof Error ? e.message : "Something went wrong.",
-								),
-							)
+							setAttempt((a) => a + 1)
 						}}
 						className="rounded-full bg-white px-5 py-2 text-[13px] font-semibold text-[#1D1C1D] hover:bg-white/95"
 					>
