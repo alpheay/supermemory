@@ -26,13 +26,12 @@ export default function BrainEntryPage() {
 	const router = useRouter()
 	const { user, org, organizations, setActiveOrg, refetchOrganizations } =
 		useAuth()
+	const { email = null } = user ?? {}
 	const [error, setError] = useState<string | null>(null)
 	const [attempt, setAttempt] = useState(0)
 	const startedRef = useRef(false)
 
 	const run = useCallback(async () => {
-		const email = user?.email ?? null
-
 		if (organizations && organizations.length > 0) {
 			const active =
 				org ?? organizations.find((o) => o.slug) ?? organizations[0]
@@ -85,10 +84,11 @@ export default function BrainEntryPage() {
 			has_domain: Boolean(domain),
 		})
 		window.location.href = `${BACKEND}/brain/slack/oauth/install`
-	}, [user, org, organizations, setActiveOrg, refetchOrganizations, router])
+	}, [email, org, organizations, setActiveOrg, refetchOrganizations, router])
 
 	// Sole caller of run(): the guard is only released on failure, so a dep change
 	// mid-flight can't kick off a second org creation.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: attempt retriggers the retry
 	useEffect(() => {
 		if (!user || organizations === null || startedRef.current) return
 		startedRef.current = true
