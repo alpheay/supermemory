@@ -1479,9 +1479,7 @@ export default function Billing() {
 								className="flex gap-4 transition-transform duration-300 ease-out"
 								style={{
 									transform:
-										planPage === 1
-											? "translateX(calc(-100% - 1rem))"
-											: "none",
+										planPage === 1 ? "translateX(calc(-100% - 1rem))" : "none",
 								}}
 							>
 								<div className="grid w-full shrink-0 gap-4 md:grid-cols-2">
